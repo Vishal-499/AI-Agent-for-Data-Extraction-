@@ -1,0 +1,601 @@
+{
+  "name": "Data Extraction Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        96
+      ],
+      "id": "51da16c7-15d5-4506-8cb9-ceb417aeb387",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "limit": 10,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "value": "My Drive",
+            "mode": "list",
+            "cachedResultName": "My Drive",
+            "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1rw31n9gZxMrMt8qWk01y1EfFug1sICNr",
+            "mode": "list",
+            "cachedResultName": "Invoice Data Extraction",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1rw31n9gZxMrMt8qWk01y1EfFug1sICNr"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -512,
+        96
+      ],
+      "id": "207e09b9-81de-429c-ac31-d3fd148fb36d",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "17NKytdWAJbKjMQ0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": "={{ 1}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -64,
+        96
+      ],
+      "id": "d844f312-5ea5-42b0-acdf-08ebaab7c565",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -288,
+        96
+      ],
+      "id": "0be699e3-6316-4675-8187-8074d2ec1e8f",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "17NKytdWAJbKjMQ0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.name }}",
+                    "rightValue": ".png",
+                    "operator": {
+                      "type": "string",
+                      "operation": "endsWith"
+                    },
+                    "id": "e2bcba74-047a-41c6-90b0-c076e7505601"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "png"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "ca1756d9-4a8f-4fdd-ba7d-5dc31268a63e",
+                    "leftValue": "={{ $json.name }}",
+                    "rightValue": ".pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "endsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pdf"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        208,
+        112
+      ],
+      "id": "4afe38de-3096-4dcb-be94-be03e2004354",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        224
+      ],
+      "id": "31e74736-2778-4d19-b2a1-cc0b3f2d229d",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"document_type\": \"Sales\",\n  \"document_subtype\": \"Invoice\",\n  \"document_date\": \"2025-06-04\",\n  \"vendor_customer_name\": \"Sunrise Stores\",\n  \"invoice_number\": \"INV-1002\",\n  \"amount\": 305.40,\n  \"tax\": 54.97,\n  \"total_amount\": 360.37,\n  \"summary\": \"Sales invoice\",\n  \"extracted_data\": {\n    \"Bill To\": \"Sunrise Stores\",\n    \"Subtotal\": \"305.40\",\n    \"Tax\": \"54.97\"\n  }\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        208
+      ],
+      "id": "af4745e5-0c3b-4612-88c7-6669fccd8b6d",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-oss-20b",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-oss-20b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        432
+      ],
+      "id": "f517bcb2-7dc5-4678-9abf-6c6dfc5c3e82",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "dLOIdhZmiSzvbcHI",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Validation Step\n",
+        "height": 384,
+        "width": 704,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -128
+      ],
+      "id": "50d94bbc-8125-49e3-917e-f1d220fa12cd",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Analyze this document image.\n\n1. Extract all text.\n2. Identify whether it is Sales, Purchase, Expense, or Other.\n3. Return structured JSON.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        -64
+      ],
+      "id": "a3dd76a3-8a25-48ff-be27-434f077d1b50",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        80
+      ],
+      "id": "aae64402-098a-45a4-912f-bc23d86c1b60",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "AQwcCX1RpldOdCEb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ra1-EbgWjI0BnSx-yM6eTbtWQjlXpZ2Fa-2zWDoSc_E",
+          "mode": "list",
+          "cachedResultName": "n8n dumping ground",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ra1-EbgWjI0BnSx-yM6eTbtWQjlXpZ2Fa-2zWDoSc_E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ra1-EbgWjI0BnSx-yM6eTbtWQjlXpZ2Fa-2zWDoSc_E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice amnt": "={{ $json.output.amount }}",
+            "Tax": "={{ $json.output.tax }}",
+            "Bill to": "={{ $json.output.extracted_data['Bill To'] }}",
+            "vendor name": "={{ $json.output.vendor_customer_name }}",
+            "Invoice No.": "={{ $json.output.invoice_number }}",
+            "date": "={{ $json.output.document_date }}",
+            "Total Amnt": "={{ $json.output.total_amount }}"
+          },
+          "matchingColumns": [
+            "Invoice No."
+          ],
+          "schema": [
+            {
+              "id": "Invoice No.",
+              "displayName": "Invoice No.",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vendor name",
+              "displayName": "vendor name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Invoice amnt",
+              "displayName": "Invoice amnt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tax",
+              "displayName": "Tax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total Amnt",
+              "displayName": "Total Amnt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Bill to",
+              "displayName": "Bill to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        64
+      ],
+      "id": "df335a4e-eed7-48bb-b18f-751517950d51",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Mud9LyKT9E1OGl50",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"document_type\": \"Sales\",\n  \"document_subtype\": \"Invoice\",\n  \"document_date\": \"2025-06-04\",\n  \"vendor_customer_name\": \"Sunrise Stores\",\n  \"invoice_number\": \"INV-1002\",\n  \"amount\": 305.40,\n  \"tax\": 54.97,\n  \"total_amount\": 360.37,\n  \"summary\": \"Sales invoice\",\n  \"extracted_data\": {\n    \"Bill To\": \"Sunrise Stores\",\n    \"Subtotal\": \"305.40\",\n    \"Tax\": \"54.97\"\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        80
+      ],
+      "id": "cb299a28-e8f2-405d-9083-017197afbde6",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "it.maxiloc@gmail.com",
+        "subject": "Task Completed",
+        "message": "=<h2 style=\"color:#28a745;\">✅ Workflow Completed Successfully</h2>\n\n<p>Hello,</p>\n\n<p>Your n8n automation has completed processing all files from the Google Drive folder.</p>\n\n<ul>\n  <li>📁 Google Drive scan completed</li>\n  <li>📄 PDF files processed</li>\n  <li>🖼️ PNG files processed</li>\n  <li>🤖 Data extraction completed</li>\n  <li>📊 Google Sheets updated\nsuccessfully</li>\n<p>\n✅ Total Files Processed:\n<strong></strong>\n</p>\n</ul>\n\n<p>\n<strong>Completion Time:</strong> {{ $now }}\n</p>\n\n<p>\nYou can now review the extracted records in Google Sheets.\n</p>\n\n<br>\n\n<p>Regards,<br><strong>n8n Automation System</strong></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        -64
+      ],
+      "id": "1de6529f-dd85-4811-b6ff-4613422e10de",
+      "name": "Send a message",
+      "webhookId": "de17d0c8-1811-45e7-afce-240bfa06748b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lHUMbYMs79h0dwVx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Extraction and Append Step",
+        "height": 384,
+        "width": 720,
+        "color": "#6F756C"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        352,
+        -128
+      ],
+      "id": "5b91cee1-a1c5-42ea-82da-bbc1e63857a1",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "94d8b18a-f835-478a-a3fc-af682b8ee865",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1f9a82277fa2eaba4af0ff9b07febcb3bff3bcd78632d22d63b09c074d0ee0bc"
+  },
+  "nodeGroups": [],
+  "id": "yKlRo5k6bQiLJVfd",
+  "tags": []
+}
