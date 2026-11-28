@@ -102,8 +102,6 @@ The Google Sheets node maps these values into the following columns:
 -   Total Amnt
 -   Bill to
 
-The `Bill to` value is mapped from `extracted_data['Bill To']`.
-
 ## Technology Stack
 
 -   **n8n** --- workflow automation and orchestration
@@ -181,41 +179,6 @@ before running the workflow.
 Manual Trigger and is marked inactive. It does not currently run
 automatically on a schedule or when a file is added to Drive.
 
-## Important Notes and Limitations
-
--   The Switch node routes files using case-sensitive `.png` and `.pdf`
-    suffix checks. Other file types, and extensions with different
-    casing, are not covered by these two routes.
--   The Google Drive search node is configured with a limit of 10 files.
--   The loop processes one item per batch.
--   The workflow's extraction schema is invoice-oriented. The PNG agent
-    prompt also asks it to classify documents as Sales, Purchase,
-    Expense, or Other.
--   The completion email is configured in the exported workflow. Update
-    the recipient and message for your own use.
--   The workflow export does not establish that every possible PDF/image
-    layout will be extracted perfectly. Validate the output against the
-    original documents.
--   The current Google Sheets operation is configured as **Append**. The
-    matching column metadata does not by itself guarantee duplicate
-    prevention.
--   The completion email's message template includes a
-    total-files-processed label, but the exported template does not show
-    a populated count value.
-
-## Suggested Improvements
-
--   Add support for JPG/JPEG and other required document formats.
--   Add validation for missing invoice numbers, dates, and totals.
--   Add duplicate detection using the invoice number before inserting a
-    row.
--   Capture processing errors and send a failure notification.
--   Include a reliable processed-file count in the completion email.
--   Consider moving processed files to a separate Google Drive folder to
-    avoid processing them again on later manual runs.
--   Add a scheduled or Google Drive event trigger if unattended
-    processing is required.
-
 ## Repository Contents
 
 ``` text
@@ -223,8 +186,3 @@ automatically on a schedule or when a file is added to Drive.
 ├── Data Extraction Workflow.json
 └── README.md
 ```
-
-## License
-
-No license is specified in the provided workflow export. Add a license
-file if you intend to distribute this project publicly.
